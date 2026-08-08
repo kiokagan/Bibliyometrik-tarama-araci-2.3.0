@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Bibliyometrik Tarama Aracı",
+  "version": "2.3.0",
+  "description": "Bibliyometrik veri toplar, OpenAlex ile tamamlar, yeterlilik puanı hesaplar ve Word, Excel ile yapay zekâ uyumlu biçimlerde raporlar.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://api.openalex.org/*",
+    "https://api.crossref.org/*",
+    "https://api.semanticscholar.org/*",
+    "https://www.ebi.ac.uk/*",
+    "https://api.clarivate.com/*",
+    "https://wos-api.clarivate.com/*",
+    "https://api.elsevier.com/*",
+    "https://*.webofscience.com/*",
+    "https://*.clarivate.com/*",
+    "https://*.scopus.com/*",
+    "https://*.elsevier.com/*"
+  ],
+  "action": {
+    "default_title": "Bibliyometrik Tarama Aracı"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.webofscience.com/*",
+        "https://*.scopus.com/*"
+      ],
+      "js": [
+        "content/harvest.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

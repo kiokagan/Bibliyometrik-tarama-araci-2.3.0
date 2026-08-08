@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bibliyometrik Tarama Aracı</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">BT</span>
+    <div>
+      <h1>Bibliyometrik Tarama Aracı</h1>
+      <p class="sub">OpenAlex · Crossref · Semantic Scholar · Europe PMC · Web of Science · Scopus</p>
+    </div>
+  </div>
+  <div class="status">
+    <span id="corpusCount" class="pill">0 kayıt</span>
+    <span id="stateBadge" class="pill idle">hazır</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="tarama">1 · Tarama</button>
+  <button class="tab" data-tab="sonuclar">2 · Kayıtlar</button>
+  <button class="tab" data-tab="analiz">3 · Analiz</button>
+  <button class="tab" data-tab="cikti">4 · Çıktı</button>
+  <button class="tab" data-tab="ayarlar">Ayarlar</button>
+  <button class="tab" data-tab="gunluk">Günlük <span id="logBadge" class="mini">0</span></button>
+</nav>
+
+<main>
+
+<!-- ================= TARAMA ================= -->
+<section id="tab-tarama" class="panel active">
+
+  <div class="card">
+    <div class="card-h">
+      <h2>Anahtar terimler</h2>
+      <div class="row-actions">
+        <button id="addRow" class="btn small">+ Satır ekle</button>
+        <span class="hint">en fazla 10 satır</span>
+      </div>
+    </div>
+    <div id="termRows" class="terms"></div>
+    <p class="hint">
+      AND satırları zorunlu koşuldur. OR satırları kendi aralarında gruplanıp bütün sorguya AND ile bağlanır.
+      NOT satırları dışlama üretir. "Tam ifade" seçilirse terim tırnak içine alınır.
+    </p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-h"><h2>Veri kaynakları</h2><button id="testAll" class="btn small ghost">Bağlantı testi</button></div>
+      <div id="sourceList" class="sources"></div>
+      <p class="hint">Web of Science ve Scopus için Ayarlar sekmesinden API anahtarı girilmelidir. Anahtar yoksa kurum ağında açık sonuç sayfasından veri çıkarımı ya da dışa aktarım dosyası içe aktarma yollarını kullanın.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Kapsam ve sınırlamalar</h2></div>
+      <div class="fields">
+        <label>Başlangıç yılı <input type="number" id="yearFrom" min="1500" max="2100" placeholder="2010"></label>
+        <label>Bitiş yılı <input type="number" id="yearTo" min="1500" max="2100" placeholder="2026"></label>
+        <label>Kaynak başına en çok kayıt <input type="number" id="maxRecords" min="10" max="50000" value="1000"></label>
+        <label>Sayfa boyutu <input type="number" id="pageSize" min="10" max="200" value="100"></label>
+        <label>Sıralama
+          <select id="sort">
+            <option value="relevance">İlgi düzeyi</option>
+            <option value="citations">Atıf sayısı (azalan)</option>
+            <option value="date">Yayın tarihi (yeniden eskiye)</option>
+          </select>
+        </label>
+        <label>En az atıf <input type="number" id="minCites" min="0" value="0"></label>
+        <label>Ülke süzgeci (ISO2) <input type="text" id="countryFilter" placeholder="TR" maxlength="2"></label>
+        <label class="check"><input type="checkbox" id="oaOnly"> Yalnızca açık erişim</label>
+      </div>
+      <div class="subgroup">
+        <span class="lbl">Belge türü</span>
+        <div id="docTypes" class="chips"></div>
+      </div>
+      <div class="subgroup">
+        <span class="lbl">Dil</span>
+        <div id="langs" class="chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>Gelişmiş seçenekler</h2></div>
+    <div class="fields wide">
+      <label class="check"><input type="checkbox" id="optDedupe" checked> Kaynaklar arası tekilleştirme (DOI ve başlık)</label>
+      <label class="check"><input type="checkbox" id="optStrict"> Sıkı doğrulama (başlığı veya yılı olmayan kaydı ele)</label>
+      <label class="check"><input type="checkbox" id="optEnrich" checked> Kayıtları OpenAlex ile tamamla (adres, ülke, kaynakça, ORCID)</label>
+      <label class="check"><input type="checkbox" id="optRefYears"> RPYS için referans yıllarını çöz (ek OpenAlex isteği)</label>
+      <label class="check"><input type="checkbox" id="optFrontMatter" checked> Ön ve arka madde kayıtlarını ele (dizin, içindekiler, künye)</label>
+      <label class="check"><input type="checkbox" id="optFilterAll" checked> Süzgeçleri bütün derleme uygula (önceki taramadan kalanlar dâhil)</label>
+      <label class="check"><input type="checkbox" id="optDbKw" checked> Veri tabanı türetimli terimleri anahtar sözcüklere kat</label>
+      <label class="check"><input type="checkbox" id="optDropDisc" checked> Disiplin ve alan etiketlerini kavramsal yapıdan çıkar</label>
+      <label>Ağ omurgası: düğüm başına bağ <input type="number" id="knn" min="3" max="30" value="8"></label>
+      <label class="check"><input type="checkbox" id="optTopics"> Konuları anahtar sözcüklere kat</label>
+      <label class="check"><input type="checkbox" id="optInstNet"> Kurum ağını da hesapla</label>
+      <label>Ortak kelime en az sıklık <input type="number" id="kwMinFreq" min="1" max="50" value="3"></label>
+      <label>Ortak kelime en çok düğüm <input type="number" id="kwMaxNodes" min="20" max="500" value="150"></label>
+      <label>Ortak yazarlık en az yayın <input type="number" id="auMinFreq" min="1" max="50" value="2"></label>
+      <label>Tematik dönem sayısı <input type="number" id="periods" min="2" max="8" value="3"></label>
+    </div>
+  </div>
+
+  <div class="card actions-card">
+    <button id="preview" class="btn ghost">Sorguyu önizle</button>
+    <button id="run" class="btn primary">Taramayı başlat</button>
+    <button id="stop" class="btn danger" disabled>Durdur</button>
+    <button id="clear" class="btn ghost">Derlemi temizle</button>
+    <span class="sep"></span>
+    <button id="harvest" class="btn">Açık WoS/Scopus sayfasından veri çıkar</button>
+    <label class="btn file">Dosya içe aktar<input type="file" id="importFile" multiple accept=".txt,.csv,.ris,.bib,.tsv"></label>
+  </div>
+
+  <div id="progressBox" class="card hidden">
+    <div class="card-h"><h2>İlerleme</h2><span id="progressPct">0%</span></div>
+    <div class="bar"><div id="bar" class="bar-fill"></div></div>
+    <div id="sourceProgress" class="src-prog"></div>
+  </div>
+
+  <div id="previewBox" class="card hidden">
+    <div class="card-h"><h2>Sorgu önizleme</h2></div>
+    <pre id="previewOut"></pre>
+  </div>
+</section>
+
+<!-- ================= SONUCLAR ================= -->
+<section id="tab-sonuclar" class="panel">
+  <div class="card">
+    <div class="card-h">
+      <h2>Toplanan kayıtlar</h2>
+      <div class="row-actions">
+        <input type="search" id="recSearch" placeholder="başlık, yazar, dergi içinde ara">
+        <select id="recSort">
+          <option value="year">Yıla göre</option>
+          <option value="cites">Atıfa göre</option>
+          <option value="title">Başlığa göre</option>
+        </select>
+      </div>
+    </div>
+    <div id="recStats" class="statgrid"></div>
+    <div class="tablewrap"><table id="recTable"><thead></thead><tbody></tbody></table></div>
+    <p class="hint">Tabloda ilk 300 kayıt gösterilir. Tam liste Excel, CSV ve JSON çıktılarında yer alır.</p>
+  </div>
+</section>
+
+<!-- ================= ANALIZ ================= -->
+<section id="tab-analiz" class="panel">
+  <div class="card">
+    <div class="card-h"><h2>Analiz</h2><button id="reanalyze" class="btn small">Yeniden hesapla</button></div>
+    <div id="analysisOut"><p class="hint">Henüz analiz yok. Tarama yapın ya da dosya içe aktarın.</p></div>
+  </div>
+</section>
+
+<!-- ================= CIKTI ================= -->
+<section id="tab-cikti" class="panel">
+  <div class="card">
+    <div class="card-h"><h2>Çıktı biçimleri</h2></div>
+    <div class="outgrid">
+      <div class="outcard">
+        <h3>Word raporu</h3>
+        <p>Yöntem künyesi, özet göstergeler, performans tabloları, yasalar, kavramsal yapı ve sınırlılık bölümlerini içeren, tablo altı yorum paragraflarıyla birlikte hazırlanmış .docx raporu.</p>
+        <label class="check" style="display:flex;gap:7px;align-items:center;font-size:12.5px;margin-bottom:9px">
+          <input type="checkbox" id="optFigures" checked style="width:auto"> Şekilleri rapora göm
+        </label>
+        <button class="btn primary" data-export="docx">Word indir (.docx)</button>
+      </div>
+      <div class="outcard">
+        <h3>Excel çalışma kitabı</h3>
+        <p>Otuzdan fazla sayfa: ham kayıtlar, yıllık üretim, yazar, dergi, kurum, ülke, anahtar sözcük, Lotka, Bradford, ağ düğüm ve kenar listeleri, kaynakça eşleşmesi, ortak atıf, RPYS, veri kalitesi ve hata günlüğü.</p>
+        <button class="btn primary" data-export="xlsx">Excel indir (.xlsx)</button>
+      </div>
+      <div class="outcard">
+        <h3>Yapay zekâ paketi</h3>
+        <p>Dil modeline doğrudan verilebilecek yapılandırılmış biçimler. JSON tam analiz ve kayıtları, JSONL satır başına bir kaydı, Markdown ise sayısal özet tablolarını taşır.</p>
+        <button class="btn" data-export="aijson">JSON indir</button>
+        <button class="btn" data-export="jsonl">JSONL indir</button>
+        <button class="btn" data-export="aimd">Markdown indir</button>
+      </div>
+      <div class="outcard">
+        <h3>Kaynakça ve yazılım uyumu</h3>
+        <p>bibliometrix ve VOSviewer için doğrudan yüklenebilen WoS düz metin biçimi ile referans yöneticileri için RIS ve BibTeX.</p>
+        <button class="btn" data-export="wos">WoS düz metin</button>
+        <button class="btn" data-export="ris">RIS</button>
+        <button class="btn" data-export="bib">BibTeX</button>
+        <button class="btn" data-export="csv">CSV</button>
+      </div>
+      <div class="outcard">
+        <h3>Şekiller</h3>
+        <p>Analiz sekmesinde üretilen bütün şekiller. SVG paketi ölçek kaybı olmadan büyütülebilir ve Illustrator ya da Inkscape ile düzenlenebilir. PNG paketi dergi yükleme sistemlerine doğrudan verilebilir.</p>
+        <label style="font-size:12px;color:#5d6b7f">PNG çözünürlük çarpanı
+          <select id="pngScale">
+            <option value="2">2x (yaklaşık 150 dpi)</option>
+            <option value="3" selected>3x (yaklaşık 220 dpi)</option>
+            <option value="4">4x (yaklaşık 300 dpi)</option>
+          </select>
+        </label>
+        <button class="btn" data-export="svgzip">SVG paketi (.zip)</button>
+        <button class="btn" data-export="pngzip">PNG paketi (.zip)</button>
+      </div>
+      <div class="outcard">
+        <h3>VOSviewer ağ dosyaları</h3>
+        <p>Seçilen ağ için harita (map) ve ağ (network) dosyaları. VOSviewer içinde "Create a map based on network data" seçeneğiyle açılır.</p>
+        <select id="vosNet">
+          <option value="coword">Ortak kelime</option>
+          <option value="coauthor">Ortak yazarlık</option>
+          <option value="country">Ülke işbirliği</option>
+          <option value="institution">Kurum</option>
+        </select>
+        <button class="btn" data-export="vosmap">Harita dosyası</button>
+        <button class="btn" data-export="vosnet">Ağ dosyası</button>
+      </div>
+      <div class="outcard">
+        <h3>Oturum</h3>
+        <p>Toplanan derlemi ve ayarları tarayıcıda saklayın ya da yedek dosyası olarak indirin. Yedek dosyası daha sonra içe aktarılabilir.</p>
+        <button id="saveSession" class="btn">Oturumu kaydet</button>
+        <button id="loadSession" class="btn ghost">Kayıtlı oturumu yükle</button>
+        <button class="btn ghost" data-export="session">Yedek indir</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AYARLAR ================= -->
+<section id="tab-ayarlar" class="panel">
+  <div class="card">
+    <div class="card-h"><h2>API anahtarları ve erişim</h2></div>
+    <div class="fields wide">
+      <label>İletişim e-postası (nazik havuz)
+        <input type="email" id="cfgMail" placeholder="ad@universite.edu.tr">
+      </label>
+      <label>OpenAlex API anahtarı <span class="req">zorunlu</span>
+        <input type="text" id="cfgOpenalex" placeholder="openalex.org/settings/api adresinden ücretsiz alınır">
+      </label>
+      <label>Semantic Scholar anahtarı (isteğe bağlı)
+        <input type="text" id="cfgS2" placeholder="anahtarsız da çalışır, hız sınırı düşüktür">
+      </label>
+      <label>Clarivate Web of Science anahtarı
+        <input type="text" id="cfgWos" placeholder="developer.clarivate.com">
+      </label>
+      <label>WoS API sürümü
+        <select id="cfgWosMode">
+          <option value="starter">Starter (temel üstveri, 50 kayıt/sayfa)</option>
+          <option value="expanded">Expanded (tam kayıt, adres ve kaynakça)</option>
+        </select>
+      </label>
+      <label>WoS veri tabanı
+        <select id="cfgWosDb">
+          <option value="WOS">WOS · Core Collection</option>
+          <option value="WOK">WOK · Tüm veri tabanları</option>
+          <option value="MEDLINE">MEDLINE</option>
+          <option value="DRCI">DRCI · Veri Atıf İndeksi</option>
+        </select>
+      </label>
+      <label>Elsevier Scopus anahtarı
+        <input type="text" id="cfgScopus" placeholder="dev.elsevier.com">
+      </label>
+      <label>Scopus kurum belirteci (insttoken, isteğe bağlı)
+        <input type="text" id="cfgScopusToken" placeholder="kurum dışı erişim için">
+      </label>
+      <label>Scopus görünümü
+        <select id="cfgScopusView">
+          <option value="STANDARD">STANDARD (200 kayıt/sayfa)</option>
+          <option value="COMPLETE">COMPLETE (yazar ve kurum ayrıntılı, 25 kayıt/sayfa)</option>
+        </select>
+      </label>
+      <label>RPYS referans üst sınırı
+        <input type="number" id="cfgRefCap" min="500" max="50000" value="8000">
+      </label>
+    </div>
+    <div class="actions-card">
+      <button id="saveCfg" class="btn primary">Ayarları kaydet</button>
+      <button id="resetCfg" class="btn ghost">Sıfırla</button>
+      <span id="cfgMsg" class="hint"></span>
+    </div>
+    <p class="hint">
+      Anahtarlar yalnızca bu tarayıcıda, eklentinin yerel deposunda saklanır ve Anthropic dâhil hiçbir üçüncü tarafa gönderilmez.
+      İstekler doğrudan ilgili veri tabanının sunucusuna gider.
+    </p>
+  </div>
+</section>
+
+<!-- ================= GUNLUK ================= -->
+<section id="tab-gunluk" class="panel">
+  <div class="card">
+    <div class="card-h">
+      <h2>Süreç günlüğü ve hata denetimi</h2>
+      <div class="row-actions">
+        <select id="logLevel">
+          <option value="">Tümü</option>
+          <option value="HATA">Yalnızca hata</option>
+          <option value="UYARI">Uyarı ve üstü</option>
+        </select>
+        <button id="copyLog" class="btn small ghost">Panoya kopyala</button>
+        <button id="clearLog" class="btn small ghost">Temizle</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table id="logTable"><thead><tr><th>Zaman</th><th>Düzey</th><th>Kaynak</th><th>Mesaj</th><th>Ayrıntı</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+</main>
+
+<script src="src/zip.js"></script>
+<script src="src/util.js"></script>
+<script src="src/normalize.js"></script>
+<script src="src/sources.js"></script>
+<script src="src/parse-import.js"></script>
+<script src="src/analysis.js"></script>
+<script src="src/readiness.js"></script>
+<script src="src/interpret.js"></script>
+<script src="src/charts.js"></script>
+<script src="src/export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
